@@ -1,0 +1,158 @@
+# Sampling configuration for generating new MOFs
+
+# Sampler Settings
+sampler:
+  type: heun                  # 'ddpm', 'ddim', 'heun', 'euler'
+  steps: 100                  # Number of reverse diffusion steps
+  eta: 0.0                    # Stochasticity (0=deterministic for DDIM)
+  
+  # Structure size sampling
+  num_atoms_policy: histogram # 'fixed', 'histogram', 'uniform_range'
+  num_atoms_fixed: 100        # Used if policy='fixed'
+  num_atoms_range: [50, 300]  # Used if policy='uniform_range'
+  
+  # Initialization
+  init_strategy: prior        # 'prior', 'random', 'template'
+  temperature: 1.0            # Sampling temperature
+  
+# Guidance (optional)
+guidance:
+  enabled: false
+  type: classifier_free       # 'classifier_free' or 'classifier'
+  scale: 1.5                  # Guidance strength
+  
+  # Conditional generation (if enabled)
+  conditions:
+    target_elements: null     # List of elements to include
+    target_topology: null     # Target net topology (e.g., 'pcu')
+    target_density: null      # Target density (g/cm³)
+    target_pore_size: null    # Target pore diameter (Angstrom)
+
+# Chemistry Constraints
+constraints:
+  # Element restrictions
+  element_mask: [1, 6, 7, 8, 9, 16, 17, 26, 29, 30, 64, 28, 27, 25]
+  # H, C, N, O, F, S, Cl, Fe, Cu, Zn, Gd, Ni, Co, Mn
+  
+  # Coordination caps per element
+  max_coordination:
+    Fe: 6
+    Cu: 6
+    Zn: 6
+    Zr: 8
+    Gd: 9
+    Ni: 6
+    Co: 6
+    Mn: 6
+  
+  # Valence constraints (enforce common oxidation states)
+  enforce_valence: true
+  valence_tolerance: 1        # Allow ±1 deviation
+  
+  # Distance constraints
+  distance_windows:
+    enabled: true
+    tolerance: 0.3            # Tolerance factor
+    
+    # Element-pair distance windows (Angstrom)
+    C-C: [1.2, 1.6]
+    C-N: [1.1, 1.5]
+    C-O: [1.1, 1.5]
+    N-N: [1.0, 1.5]
+    N-O: [1.0, 1.5]
+    O-O: [1.2, 1.6]
+    C-H: [0.9, 1.2]
+    N-H: [0.9, 1.2]
+    O-H: [0.9, 1.2]
+    
+    # Metal-ligand distances
+    Fe-O: [1.8, 2.3]
+    Fe-N: [1.9, 2.3]
+    Cu-O: [1.8, 2.4]
+    Cu-N: [1.9, 2.4]
+    Zn-O: [1.9, 2.3]
+    Zn-N: [2.0, 2.4]
+    Zr-O: [2.0, 2.5]
+    
+  # Clash detection
+  min_distance: 0.5           # Minimum interatomic distance (Angstrom)
+  clash_threshold: 0.8        # Threshold for clash detection
+  
+  # Cell constraints
+  min_volume: 200.0           # Minimum cell volume (A³)
+  max_volume: 30000.0         # Maximum cell volume (A³)
+  min_density: 0.2            # Minimum density (g/cm³)
+  max_density: 3.0            # Maximum density (g/cm³)
+  
+  # Topology constraints
+  single_component: true      # Ensure single connected component
+  periodic_connectivity: true # Ensure periodic connectivity
+
+# Constraint Projection
+projection:
+  enabled: true
+  method: soft                # 'hard', 'soft', 'gradient'
+  
+  # Projection frequency
+  every_n_steps: 5            # Apply projection every N steps
+  
+  # Gradient-based projection
+  projection_steps: 10        # Optimization steps for projection
+  projection_lr: 0.01
+  
+  # Ramp schedule (gradually increase constraint strength)
+  ramp_start: 0.0             # Start fraction (0.0 = beginning)
+  ramp_end: 0.5               # End fraction (0.5 = middle)
+  ramp_type: linear           # 'linear', 'cosine', 'exponential'
+
+# Early Exit Strategy
+early_exit:
+  enabled: true
+  threshold: 0.4              # Exit if unrecoverable by 40% completion
+  
+  # Criteria for early exit
+  max_clashes: 10             # Maximum allowed clashes
+  max_valence_violations: 5   # Maximum valence violations
+  max_disconnected: 2         # Maximum disconnected components
+
+# Post-Sampling Refinement
+refinement:
+  enabled: true
+  
+  # Local repair
+  fix_clashes: true
+  fix_metal_geometry: true
+  fix_bond_lengths: true
+  
+  # Refinement iterations
+  max_iterations: 50
+  convergence_threshold: 0.01
+
+# Batch Sampling
+batch:
+  num_samples: 10             # Total samples to generate
+  batch_size: 4               # Samples to generate in parallel
+  
+  # Diversity
+  diverse_initialization: true
+  diversity_weight: 0.1       # Penalty for similarity
+
+# Output
+output:
+  dir: outputs/samples
+  save_format: npz            # 'npz', 'hdf5', 'cif'
+  save_trajectory: false      # Save full diffusion trajectory
+  trajectory_interval: 10     # Save every N steps if enabled
+  
+  # Metadata
+  save_metadata: true
+  metadata_format: json
+
+# Reproducibility
+seed: 42
+seeds: null                   # List of seeds (null = auto-generate)
+deterministic: true           # Use deterministic algorithms
+
+# Device
+device: cuda                  # 'cuda', 'cpu', 'cuda:0'
+mixed_precision: true         # Use FP16 for faster sampling

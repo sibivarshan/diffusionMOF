@@ -1,0 +1,146 @@
+# Training configuration for atomistic diffusion model
+
+# Model Architecture
+model:
+  type: se3_transformer       # 'se3_transformer' or 'egnn'
+  hidden_dim: 256
+  num_layers: 6
+  num_heads: 8                # For SE(3) Transformer
+  edge_dim: 64
+  num_rbf: 32                 # Radial basis functions
+  rbf_type: gaussian          # 'gaussian' or 'bessel'
+  cutoff: 12.0
+  max_neighbors: 24
+  
+  # Equivariance settings
+  lmax: 2                     # Maximum spherical harmonic degree
+  norm: layer                 # 'layer' or 'batch'
+  residual: true
+  dropout: 0.1
+
+# Diffusion Schedule
+diffusion:
+  timesteps: 1000
+  schedule: cosine            # 'linear', 'cosine', 'sqrt'
+  beta_start: 0.0001
+  beta_end: 0.02
+  prediction_type: epsilon    # 'epsilon', 'v', 'x0'
+  
+  # Continuous variables (F, L)
+  continuous:
+    noise_schedule: vp        # 'vp' (variance-preserving) or 'edm'
+    sigma_data: 0.5
+  
+  # Discrete variables (Z, A)
+  discrete:
+    corruption_schedule: linear
+    class_balanced: true      # Balance corruption by class frequency
+    uniform_prob: 0.0         # Probability of uniform sampling
+
+# Loss Weights
+loss:
+  lambda_F: 1.0               # Fractional coordinates
+  lambda_L: 0.5               # Lattice parameters
+  lambda_Z: 1.0               # Atomic species
+  lambda_A: 0.5               # Bond types
+  lambda_aux: 0.1             # Auxiliary constraints
+  
+  # Auxiliary losses
+  aux:
+    short_contacts: 1.0       # Penalty for atoms too close
+    bond_length: 0.5          # Penalty for unrealistic bond lengths
+    metal_geometry: 0.3       # Penalty for bad metal coordination
+    cell_volume: 0.2          # Penalty for unrealistic volumes
+    
+  # PBC-aware losses
+  pbc:
+    wrap_coords: true         # Wrap fractional coords to [0,1)
+    minimum_image: true       # Use minimum image convention
+
+# Training Hyperparameters
+training:
+  # Batching
+  batch_atoms: 4096           # Batch by total atoms (not structures)
+  max_structures_per_batch: 32
+  shuffle: true
+  num_workers: 4
+  pin_memory: true
+  
+  # Optimization
+  optimizer: adamw
+  lr: 0.0001
+  weight_decay: 0.01
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+  
+  # Learning rate schedule
+  lr_schedule: cosine
+  warmup_epochs: 10
+  min_lr: 1.0e-6
+  
+  # Regularization
+  grad_clip: 1.0
+  grad_clip_type: norm        # 'norm' or 'value'
+  ema_decay: 0.999            # Exponential moving average
+  
+  # Duration
+  epochs: 500
+  steps_per_epoch: null       # null = full epoch
+  
+  # Validation
+  val_every_n_epochs: 5
+  val_steps: 100
+  
+  # Checkpointing
+  save_every_n_epochs: 10
+  save_top_k: 3               # Keep top-3 checkpoints by val loss
+  monitor: val_loss
+  mode: min
+
+# Data Augmentation
+augmentation:
+  enabled: true
+  
+  # Symmetry operations
+  random_rotation: true       # Random SO(3) rotation
+  random_reflection: true     # Random inversion
+  spacegroup_ops: false       # Apply random spacegroup operations
+  
+  # Perturbations
+  coord_noise: 0.01           # Gaussian noise on fractional coords
+  lattice_noise: 0.02         # Gaussian noise on lattice params
+
+# Constraints (during training)
+constraints:
+  enforce_during_training: false  # Apply constraints during forward pass
+  soft_penalty: true          # Add soft penalties instead of hard projection
+  
+  element_mask: null          # Restrict to specific elements (null = all)
+  max_coordination:           # Maximum coordination per element
+    Fe: 6
+    Cu: 6
+    Zn: 6
+    Zr: 8
+    Gd: 9
+    Ni: 6
+    Co: 6
+    Mn: 6
+
+# Logging
+logging:
+  log_every_n_steps: 10
+  log_grad_norm: true
+  log_learning_rate: true
+  tensorboard: true
+  tensorboard_dir: outputs/tensorboard
+  
+# Checkpoints
+checkpoints:
+  dir: outputs/checkpoints
+  filename: epoch{epoch:03d}_loss{val_loss:.4f}
+  save_last: true
+  save_weights_only: false    # Save full state (optimizer, scheduler, etc.)
+
+# Reproducibility
+seed: 42
+deterministic: false          # Set true for full reproducibility (slower)

@@ -1,0 +1,125 @@
+# Training configuration for reticular (coarse-grained) diffusion model
+
+# Model Architecture
+model:
+  type: reticular_transformer
+  hidden_dim: 512             # Larger for coarse-grained
+  num_layers: 8
+  num_heads: 16
+  edge_dim: 128
+  num_rbf: 64
+  rbf_type: gaussian
+  cutoff: 20.0                # Larger cutoff for coarse nodes
+  max_neighbors: 48
+  
+  # Reticular-specific
+  sbu_embedding_dim: 256      # SBU (Secondary Building Unit) embeddings
+  linker_embedding_dim: 256   # Linker embeddings
+  num_sbu_types: 100          # Max SBU types in vocabulary
+  num_linker_types: 500       # Max linker types in vocabulary
+  
+  # Equivariance
+  lmax: 3
+  norm: layer
+  residual: true
+  dropout: 0.15
+
+# Diffusion Schedule (same as atomistic)
+diffusion:
+  timesteps: 1000
+  schedule: cosine
+  beta_start: 0.0001
+  beta_end: 0.02
+  prediction_type: epsilon
+  
+  continuous:
+    noise_schedule: vp
+    sigma_data: 0.5
+  
+  discrete:
+    corruption_schedule: linear
+    class_balanced: true
+    uniform_prob: 0.0
+
+# Loss Weights (adjusted for reticular)
+loss:
+  lambda_F: 1.0               # Node positions
+  lambda_L: 0.8               # Lattice (more important)
+  lambda_SBU: 1.5             # SBU types
+  lambda_linker: 1.0          # Linker types
+  lambda_topology: 1.0        # Topology constraints
+  lambda_aux: 0.2
+  
+  aux:
+    sbu_geometry: 1.0         # SBU geometric constraints
+    linker_length: 0.8        # Linker length distribution
+    net_topology: 0.5         # Network topology (e.g., pcu, sod)
+    cell_volume: 0.3
+
+# Training Hyperparameters
+training:
+  batch_atoms: 2048           # Fewer atoms per structure (coarse)
+  max_structures_per_batch: 16
+  shuffle: true
+  num_workers: 4
+  pin_memory: true
+  
+  optimizer: adamw
+  lr: 0.00005                 # Lower LR for larger model
+  weight_decay: 0.02
+  betas: [0.9, 0.999]
+  
+  lr_schedule: cosine
+  warmup_epochs: 20           # Longer warmup
+  min_lr: 1.0e-7
+  
+  grad_clip: 0.5
+  grad_clip_type: norm
+  ema_decay: 0.9995
+  
+  epochs: 800                 # More epochs for reticular
+  val_every_n_epochs: 10
+  val_steps: 50
+  
+  save_every_n_epochs: 20
+  save_top_k: 5
+  monitor: val_loss
+  mode: min
+
+# Data Augmentation
+augmentation:
+  enabled: true
+  random_rotation: true
+  random_reflection: true
+  spacegroup_ops: true        # Important for reticular
+  coord_noise: 0.005          # Less noise for coarse nodes
+  lattice_noise: 0.03
+
+# Constraints
+constraints:
+  enforce_during_training: true
+  soft_penalty: true
+  
+  # Reticular-specific constraints
+  sbu_coordination: true      # Enforce SBU coordination numbers
+  linker_connectivity: true   # Ensure linkers connect SBUs
+  net_topology_hints: true    # Use known net topologies as priors
+
+# Logging
+logging:
+  log_every_n_steps: 20
+  log_grad_norm: true
+  log_learning_rate: true
+  tensorboard: true
+  tensorboard_dir: outputs/tensorboard_reticular
+
+# Checkpoints
+checkpoints:
+  dir: outputs/checkpoints_reticular
+  filename: reticular_epoch{epoch:03d}_loss{val_loss:.4f}
+  save_last: true
+  save_weights_only: false
+
+# Reproducibility
+seed: 42
+deterministic: false

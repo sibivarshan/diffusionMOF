@@ -1,0 +1,104 @@
+# Structure relaxation configuration
+
+# Calculator Selection
+calculator: uff               # 'uff', 'uff4mof', 'mace', 'nequip', 'lammps'
+
+# UFF/UFF4MOF Settings (ASE-based)
+uff:
+  optimizer: BFGS             # 'BFGS', 'LBFGS', 'FIRE', 'GPMin'
+  fmax: 0.05                  # Force convergence (eV/Angstrom)
+  max_steps: 200
+  logfile: null               # Path to optimizer log (null = no log)
+
+# MACE Settings (Machine Learning Interatomic Potential)
+mace:
+  model_path: null            # Path to pretrained MACE model
+  device: cuda
+  optimizer: BFGS
+  fmax: 0.02
+  max_steps: 300
+  default_dtype: float32
+
+# NequIP Settings
+nequip:
+  model_path: null            # Path to pretrained NequIP model
+  device: cuda
+  optimizer: BFGS
+  fmax: 0.02
+  max_steps: 300
+
+# LAMMPS Settings
+lammps:
+  command: lmp                # LAMMPS executable
+  pair_style: reax/c          # 'reax/c', 'uff', 'eam'
+  pair_coeff: null            # Path to force field parameters
+  minimize_style: cg          # 'cg', 'sd', 'fire'
+  etol: 1.0e-6
+  ftol: 1.0e-6
+  maxiter: 1000
+
+# Relaxation Stages
+stages:
+  # Stage 1: Fixed cell relaxation
+  - name: fixed_cell
+    cell_relax: false
+    fmax: 0.1
+    max_steps: 100
+    
+  # Stage 2: Soft cell relaxation
+  - name: soft_cell
+    cell_relax: true
+    fmax: 0.05
+    max_steps: 200
+    cell_bounds: 0.05         # Allow ±5% cell changes
+    pressure: 0.0             # Target external pressure (GPa)
+    hydrostatic_strain: true  # Allow only volume changes
+
+# Constraints During Relaxation
+constraints:
+  fix_atoms: []               # Indices of atoms to fix
+  fix_cell: false             # Fix cell completely
+  fix_angles: false           # Fix cell angles (relax only a,b,c)
+  fix_volume: false           # Fix cell volume
+  
+  # Symmetry constraints
+  preserve_symmetry: false    # Maintain spacegroup symmetry
+  symmetry_tolerance: 0.01
+
+# Safety Checks
+safety:
+  max_force: 10.0             # Abort if force exceeds this (eV/A)
+  max_displacement: 0.5       # Max atom displacement per step (A)
+  check_bonding: true         # Abort if bonds break
+  
+  # Convergence criteria
+  energy_tolerance: 1.0e-4    # Energy convergence (eV)
+  force_tolerance: 0.05       # Force convergence (eV/A)
+
+# Output
+output:
+  dir: outputs/relaxed
+  save_trajectory: false      # Save optimization trajectory
+  save_forces: false          # Save forces at final step
+  save_stress: false          # Save stress tensor
+  format: npz                 # 'npz', 'cif', 'xyz'
+
+# Batch Processing
+batch:
+  parallel: true              # Relax structures in parallel
+  num_workers: 4              # Number of parallel workers
+  timeout: 300                # Timeout per structure (seconds)
+
+# Logging
+logging:
+  verbose: true
+  log_every_n_steps: 10
+  save_log: true
+  log_dir: outputs/logs/relax
+
+# Error Handling
+error_handling:
+  skip_on_error: true         # Skip failed relaxations
+  retry_on_failure: false
+  max_retries: 2
+  quarantine_failed: true     # Save failed structures separately

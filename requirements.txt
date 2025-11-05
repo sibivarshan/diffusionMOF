@@ -1,0 +1,42 @@
+# MOF-Diffusion Requirements
+# Python 3.10+
+
+# Core Scientific Computing
+numpy==1.26.4
+scipy==1.13.1
+pandas==2.2.2
+pyyaml==6.0.2
+tqdm==4.66.5
+
+# Logging
+loguru==0.7.2
+
+# Materials Science
+pymatgen==2024.8.9
+ase==3.22.1
+spglib==2.4.0
+
+# Deep Learning
+# Install PyTorch first with CUDA support:
+# pip install torch==2.3.1 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+torch==2.3.1
+torch_geometric==2.5.3
+torch_scatter==2.1.2
+torch_sparse==0.6.18
+
+# Utilities
+einops==0.8.0
+networkx==3.3
+
+# Data Storage
+h5py==3.11.0
+zstandard==0.23.0
+
+# Testing
+pytest==8.3.2
+
+# Optional: TensorBoard for logging
+tensorboard==2.16.2
+
+# Optional: For visualization
+matplotlib==3.8.4

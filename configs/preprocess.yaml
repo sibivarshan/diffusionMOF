@@ -1,0 +1,79 @@
+# Preprocessing configuration for CIF → Graph tensors
+
+# CIF Parsing
+parse:
+  occupancy_threshold: 0.5  # Drop atoms with occupancy < this
+  remove_solvent: true       # Remove guest molecules
+  remove_altlocs: true       # Remove alternate locations
+  set_full_occupancy: true   # Set all occupancies to 1.0
+
+# Structure Standardization
+standardization:
+  use_conventional: true     # Convert to conventional cell
+  symprec: 0.01              # Symmetry precision for spglib
+  angle_tolerance: 5.0       # Angle tolerance (degrees)
+  fallback_to_primitive: false
+
+# Graph Construction
+graph:
+  knn: 24                    # Number of nearest neighbors
+  cutoff: 12.0               # Maximum edge distance (Angstrom)
+  min_distance: 0.5          # Minimum valid interatomic distance
+  self_loops: false          # Include self-loops
+  compute_line_graph: true   # Build line graph for angles
+
+# Bond Inference (optional)
+bonds:
+  infer_bonds: true          # Infer covalent bonds
+  tolerance: 0.3             # Bond length tolerance (Angstrom)
+  use_vdw_radii: true        # Use van der Waals radii
+  
+# Deduplication
+deduplication:
+  enabled: true
+  ltol: 0.2                  # Lattice tolerance
+  stol: 0.3                  # Site tolerance
+  angle_tol: 5.0             # Angle tolerance (degrees)
+
+# Data Splits
+splits:
+  train_ratio: 0.8
+  val_ratio: 0.1
+  test_ratio: 0.1
+  random_seed: 42
+  stratify_by: topology      # 'topology', 'metal', 'none'
+
+# Filtering
+filters:
+  min_atoms: 10              # Minimum atoms per structure
+  max_atoms: 500             # Maximum atoms per structure
+  min_volume: 100.0          # Minimum cell volume (A³)
+  max_volume: 50000.0        # Maximum cell volume (A³)
+  allowed_elements:          # Only structures with these elements
+    - H
+    - C
+    - N
+    - O
+    - F
+    - S
+    - Cl
+    - Fe
+    - Cu
+    - Zn
+    - Zr
+    - Gd
+    - Ni
+    - Co
+    - Mn
+
+# Caching
+cache:
+  format: npz                # 'npz' or 'hdf5'
+  compress: true
+  compression_level: 4
+
+# Logging
+logging:
+  progress_bar: true
+  log_failures: true
+  verbose: true
