@@ -1,42 +1,61 @@
 # MOF-Diffusion Requirements
 # Python 3.10+
 
+# ============================================================
+# INSTALLATION ORDER (IMPORTANT!)
+# ============================================================
+# 1. Install PyTorch with CUDA support FIRST:
+#    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+#
+# 2. Then install PyTorch Geometric:
+#    pip install torch_geometric
+#
+# 3. Then install the rest:
+#    pip install -r requirements.txt
+#
+# OR use the automated installer:
+#    python scripts/install_gpu_pytorch.py
+# ============================================================
+
 # Core Scientific Computing
-numpy==1.26.4
-scipy==1.13.1
-pandas==2.2.2
-pyyaml==6.0.2
-tqdm==4.66.5
+numpy>=1.25.0,<2.0.0
+scipy>=1.13.0
+pandas>=2.0.0
+pyyaml>=6.0
+tqdm>=4.60
 
 # Logging
-loguru==0.7.2
+loguru>=0.7.0
 
 # Materials Science
-pymatgen==2024.8.9
-ase==3.22.1
-spglib==2.4.0
+pymatgen>=2024.8.0  # Latest version with better Windows support
+ase>=3.22.0
+spglib>=2.4.0
 
-# Deep Learning
-# Install PyTorch first with CUDA support:
-# pip install torch==2.3.1 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-torch==2.3.1
-torch_geometric==2.5.3
-torch_scatter==2.1.2
-torch_sparse==0.6.18
+# Deep Learning (Install separately - see instructions above)
+# torch>=2.0.0  # MUST install with CUDA via: pip install torch --index-url https://download.pytorch.org/whl/cu121
+# torch_geometric>=2.3.0  # Install after torch
 
 # Utilities
-einops==0.8.0
-networkx==3.3
+einops>=0.7.0
+networkx>=3.0
 
 # Data Storage
-h5py==3.11.0
-zstandard==0.23.0
+h5py>=3.10.0
+# zstandard>=0.22.0  # Optional - not used currently
 
 # Testing
-pytest==8.3.2
+pytest>=7.0.0
+pytest-cov>=4.0.0  # For coverage reports
+
+# Development
+black>=23.0.0  # Code formatting
+isort>=5.12.0  # Import sorting
+flake8>=6.0.0  # Linting
 
 # Optional: TensorBoard for logging
-tensorboard==2.16.2
+# tensorboard>=2.15.0  # Uncomment if you want TensorBoard
 
-# Optional: For visualization
-matplotlib==3.8.4
+# Visualization
+matplotlib>=3.8.0
+plotly>=5.0.0  # For interactive plots (comes with pymatgen)
